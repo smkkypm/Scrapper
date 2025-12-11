@@ -12,6 +12,11 @@ A Chrome Extension for scraping product data from Shopee and exporting it to Goo
   - Shop products
 - 🔐 Secure Google OAuth authentication
 - 🎨 Modern UI with real-time progress tracking
+- ⚡ **Smart Deduplication**: Prevents duplicate entries based on product URL
+- 🔄 **Real-time Sync**: Automatic cache synchronization every 5 minutes
+- 💰 **Price Change Detection**: Updates existing products when prices change
+- 💾 **Local Caching**: Fast product lookup with Chrome Storage API
+- 📈 **Detailed Statistics**: Track inserted, updated, and skipped products
 
 ## Project Structure
 
@@ -169,6 +174,34 @@ Data is exported with the following columns:
 
 **Search Results / Shop Products:**
 - Index, Product Title, Price, Sold, URL, Image, Timestamp
+
+## Deduplication & Caching
+
+This extension includes an intelligent deduplication system that prevents duplicate entries in your Google Sheets:
+
+### How It Works
+
+1. **Before exporting**, the extension syncs a local cache with your Google Sheet
+2. **Each product URL** is checked against the cache
+3. **Three possible actions**:
+   - ✅ **Insert**: New product → added to sheet
+   - 🔄 **Update**: Existing product with price change → row updated
+   - ⏭️ **Skip**: Existing product with same price → no action
+
+### Benefits
+
+- **No Duplicates**: Each product URL appears only once in your sheet
+- **Price Tracking**: Automatically updates when prices change
+- **Performance**: Fast O(1) lookup using local cache
+- **Real-time Sync**: Cache refreshes automatically every 5 minutes
+
+### Cache Management
+
+View cache statistics in the extension popup:
+- Number of cached products
+- Last sync time
+
+For advanced cache operations, see [DEDUPLICATION.md](./DEDUPLICATION.md) for detailed documentation and [EXAMPLES.md](./EXAMPLES.md) for practical scenarios.
 
 ## Troubleshooting
 

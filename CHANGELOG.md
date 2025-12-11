@@ -7,14 +7,49 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+- **Intelligent Deduplication System**: Prevents duplicate product entries in Google Sheets
+  - Product URL-based deduplication
+  - Automatic price change detection and updates
+  - Three actions: insert, update, or skip
+  - Real-time cache synchronization
+- **Local Caching System**: High-performance product data caching
+  - Chrome Storage API integration
+  - Fast O(1) product lookup by URL
+  - Automatic cache refresh every 5 minutes
+  - Manual cache management (sync, stats, clear)
+- **Price Change Detection**: Intelligent price comparison
+  - Normalizes different price formats (Rp, $, etc.)
+  - Updates existing products when price changes
+  - Preserves product history with timestamps
+- **Real-time Sync**: Minimal delay between scraping and sheet updates
+  - Batch insert operations for new products
+  - Individual row updates for existing products
+  - Background cache refresh process
+- **Cache Statistics**: UI display of cache status
+  - Shows number of cached products
+  - Displays last sync time
+  - Real-time cache updates
+- **Enhanced Export Results**: Detailed deduplication statistics
+  - Number of products inserted
+  - Number of products updated
+  - Number of products skipped
+  - Error tracking and reporting
+
+### Documentation
+- Comprehensive deduplication feature documentation (DEDUPLICATION.md)
+- Practical examples and scenarios (EXAMPLES.md)
+- Updated memory with architecture and patterns
+- Inline code documentation
+
 ### Planned Features
-- Batch processing for multiple products
-- Price tracking and alerts
 - Export to CSV/JSON formats
 - Custom field mapping
 - Scheduled scraping
 - Data validation
 - Multi-sheet support
+- Cache compression for large datasets
+- Conflict resolution UI
 
 ## [1.0.0] - 2024-01-01
 

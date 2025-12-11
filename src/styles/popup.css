@@ -239,3 +239,26 @@ footer {
   font-size: 12px;
   color: var(--text-secondary);
 }
+
+.cache-stats {
+  margin-top: 12px;
+  padding: 8px 12px;
+  background: var(--bg-light);
+  border-radius: 6px;
+  border: 1px solid var(--border-color);
+}
+
+.cache-stats.hidden {
+  display: none;
+}
+
+.cache-info {
+  font-size: 12px;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+.cache-info span {
+  font-weight: 600;
+  color: var(--primary-color);
+}

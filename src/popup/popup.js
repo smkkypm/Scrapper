@@ -12,6 +12,9 @@ const elements = {
   statusIcon: document.getElementById('statusIcon'),
   progressBar: document.getElementById('progressBar'),
   progressFill: document.getElementById('progressFill'),
+  cacheStats: document.getElementById('cacheStats'),
+  cacheCount: document.getElementById('cacheCount'),
+  cacheLastSync: document.getElementById('cacheLastSync'),
 };
 
 async function checkAuthStatus() {
@@ -25,9 +28,50 @@ async function checkAuthStatus() {
       if (result.sheetUrl) {
         elements.sheetUrl.value = result.sheetUrl;
       }
+      
+      await loadCacheStats();
     }
   } catch (error) {
     console.error('Error checking auth status:', error);
+  }
+}
+
+async function loadCacheStats() {
+  try {
+    const response = await chrome.runtime.sendMessage({ action: 'getCacheStats' });
+    
+    if (response.success && response.stats) {
+      const { totalProducts, lastSync } = response.stats;
+      
+      if (totalProducts > 0) {
+        elements.cacheStats.classList.remove('hidden');
+        elements.cacheCount.textContent = totalProducts;
+        
+        if (lastSync) {
+          const syncDate = new Date(lastSync);
+          const now = Date.now();
+          const timeDiff = now - lastSync;
+          
+          let syncText;
+          if (timeDiff < 60000) {
+            syncText = 'Just now';
+          } else if (timeDiff < 3600000) {
+            const minutes = Math.floor(timeDiff / 60000);
+            syncText = `${minutes} min ago`;
+          } else {
+            syncText = syncDate.toLocaleTimeString();
+          }
+          
+          elements.cacheLastSync.textContent = syncText;
+        } else {
+          elements.cacheLastSync.textContent = 'Never synced';
+        }
+      } else {
+        elements.cacheStats.classList.add('hidden');
+      }
+    }
+  } catch (error) {
+    console.error('Error loading cache stats:', error);
   }
 }
 
@@ -111,7 +155,13 @@ async function handleScrape() {
     });
 
     if (response.success) {
-      showStatus('success', 'Scraping completed successfully!');
+      const message = response.message || 
+        `Sync completed: ${response.inserted || 0} inserted, ${response.updated || 0} updated, ${response.skipped || 0} skipped`;
+      showStatus('success', message);
+      
+      if (response.inserted > 0 || response.updated > 0) {
+        await loadCacheStats();
+      }
     } else {
       throw new Error(response.error || 'Scraping failed');
     }
