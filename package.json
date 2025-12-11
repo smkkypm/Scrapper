@@ -1,0 +1,26 @@
+{
+  "name": "shopee-scraper-chrome-extension",
+  "version": "1.0.0",
+  "description": "Chrome Extension for scraping Shopee data and exporting to Google Sheets",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview"
+  },
+  "keywords": [
+    "chrome-extension",
+    "shopee",
+    "scraper",
+    "google-sheets"
+  ],
+  "author": "",
+  "license": "MIT",
+  "devDependencies": {
+    "@crxjs/vite-plugin": "^2.0.0-beta.23",
+    "vite": "^5.0.11"
+  },
+  "dependencies": {
+    "googleapis": "^131.0.0"
+  }
+}
