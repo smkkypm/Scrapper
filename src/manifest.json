@@ -1,0 +1,70 @@
+{
+  "manifest_version": 3,
+  "name": "Shopee Scraper to Google Sheets",
+  "version": "1.0.0",
+  "description": "Scrape product data from Shopee and export to Google Sheets",
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "action": {
+    "default_popup": "src/popup/index.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "background": {
+    "service_worker": "src/background/background.js",
+    "type": "module"
+  },
+  "content_scripts": [
+    {
+      "matches": [
+        "https://*.shopee.co.id/*",
+        "https://*.shopee.com.my/*",
+        "https://*.shopee.sg/*",
+        "https://*.shopee.ph/*",
+        "https://*.shopee.vn/*",
+        "https://*.shopee.tw/*",
+        "https://*.shopee.th/*",
+        "https://*.shopee.com.br/*"
+      ],
+      "js": ["src/content/content.js"],
+      "css": ["src/styles/content.css"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": [
+    "activeTab",
+    "storage",
+    "tabs",
+    "identity"
+  ],
+  "host_permissions": [
+    "https://*.shopee.co.id/*",
+    "https://*.shopee.com.my/*",
+    "https://*.shopee.sg/*",
+    "https://*.shopee.ph/*",
+    "https://*.shopee.vn/*",
+    "https://*.shopee.tw/*",
+    "https://*.shopee.th/*",
+    "https://*.shopee.com.br/*",
+    "https://www.googleapis.com/*",
+    "https://sheets.googleapis.com/*"
+  ],
+  "oauth2": {
+    "client_id": "YOUR_CLIENT_ID.apps.googleusercontent.com",
+    "scopes": [
+      "https://www.googleapis.com/auth/spreadsheets"
+    ]
+  },
+  "web_accessible_resources": [
+    {
+      "resources": ["src/styles/*"],
+      "matches": ["<all_urls>"]
+    }
+  ]
+}
