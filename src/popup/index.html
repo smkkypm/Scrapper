@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shopee Scraper</title>
+  <link rel="stylesheet" href="../styles/popup.css">
+</head>
+<body>
+  <div class="container">
+    <header>
+      <h1>Shopee Scraper</h1>
+      <p class="subtitle">Export product data to Google Sheets</p>
+    </header>
+
+    <main>
+      <section class="auth-section">
+        <button id="authBtn" class="btn btn-primary">
+          <span id="authBtnText">Connect Google Sheets</span>
+        </button>
+        <p id="authStatus" class="status-text"></p>
+        <div id="cacheStats" class="cache-stats hidden">
+          <p class="cache-info">
+            <span id="cacheCount">0</span> products cached | 
+            <span id="cacheLastSync">Never synced</span>
+          </p>
+        </div>
+      </section>
+
+      <section class="scrape-section">
+        <h2>Scrape Options</h2>
+        <div class="form-group">
+          <label for="scrapeType">Scrape Type:</label>
+          <select id="scrapeType" class="form-select">
+            <option value="current">Current Product</option>
+            <option value="search">Search Results</option>
+            <option value="shop">Shop Products</option>
+          </select>
+        </div>
+
+        <div class="form-group">
+          <label for="sheetUrl">Google Sheet URL:</label>
+          <input 
+            type="text" 
+            id="sheetUrl" 
+            class="form-input" 
+            placeholder="https://docs.google.com/spreadsheets/d/..."
+          >
+        </div>
+
+        <button id="scrapeBtn" class="btn btn-success" disabled>
+          Start Scraping
+        </button>
+      </section>
+
+      <section class="status-section">
+        <div id="statusContainer" class="status-container hidden">
+          <div class="status-header">
+            <h3>Status</h3>
+            <span id="statusIcon" class="status-icon"></span>
+          </div>
+          <p id="statusMessage" class="status-message"></p>
+          <div id="progressBar" class="progress-bar hidden">
+            <div id="progressFill" class="progress-fill"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer>
+      <p class="footer-text">Made with ❤️ for Shopee sellers</p>
+    </footer>
+  </div>
+
+  <script src="./popup.js" type="module"></script>
+</body>
+</html>
