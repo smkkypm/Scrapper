@@ -1,0 +1,51 @@
+{
+  "manifest_version": 3,
+  "name": "Shopee Search Scraper",
+  "version": "1.0.0",
+  "description": "Content script for extracting product data from Shopee search results",
+  "permissions": [
+    "scripting",
+    "storage",
+    "alarms",
+    "activeTab",
+    "notifications"
+  ],
+  "host_permissions": [
+    "https://shopee.co.id/*",
+    "https://shopee.com/*",
+    "https://shopee.sg/*",
+    "https://shopee.my/*",
+    "https://shopee.ph/*",
+    "https://shopee.th/*",
+    "https://shopee.vn/*",
+    "https://shopee.tw/*",
+    "https://shopee.com.br/*"
+  ],
+  "content_scripts": [
+    {
+      "matches": [
+        "https://shopee.co.id/*",
+        "https://shopee.com/*",
+        "https://shopee.sg/*",
+        "https://shopee.my/*",
+        "https://shopee.ph/*",
+        "https://shopee.th/*",
+        "https://shopee.vn/*",
+        "https://shopee.tw/*",
+        "https://shopee.com.br/*"
+      ],
+      "js": [
+        "scraper-utils.js",
+        "content-script.js"
+      ],
+      "run_at": "document_end"
+    }
+  ],
+  "background": {
+    "service_worker": "background.js"
+  },
+  "action": {
+    "default_popup": "popup.html",
+    "default_title": "Shopee Scraper"
+  }
+}
