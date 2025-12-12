@@ -173,6 +173,46 @@ This guide explains how to test the Shopee Search Scraper extension to ensure it
 - Data extraction works correctly
 - No errors or failures
 
+### Test 11: Status UI + Badge Feedback
+
+**Steps:**
+1. Perform a search on Shopee
+2. Immediately open the extension popup
+3. Observe the **Status** card at the top of the popup
+4. Observe the extension action badge on the toolbar
+
+**Expected Results:**
+- Status changes to **LOADING** while scraping
+- On success, status becomes **SUCCESS** and shows product count
+- On failure, status becomes **ERROR** with a user-friendly message
+- Toolbar badge updates:
+  - loading: `…`
+  - success: product count (up to 99)
+  - error: `!`
+
+### Test 12: Manual Retry (Popup)
+
+**Steps:**
+1. Open a Shopee search results page
+2. Open the extension popup
+3. Click **↻ Retry**
+
+**Expected Results:**
+- Status changes to **LOADING**
+- A new session is created on success
+- If you are not on a Shopee search results page, popup shows a helpful message
+
+### Test 13: Network/Offline Handling
+
+**Steps:**
+1. Open a Shopee search results page
+2. Disconnect internet (or use DevTools → Network → Offline)
+3. Click **↻ Retry**
+
+**Expected Results:**
+- Status becomes **ERROR** with an offline/network friendly message
+- Error is listed in the popup under "Recent Errors"
+
 ## Console Logging
 
 ### Checking Content Script Logs

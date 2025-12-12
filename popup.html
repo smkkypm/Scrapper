@@ -96,6 +96,129 @@
             overflow-y: auto;
         }
 
+        .status-card {
+            border: 1px solid #e0e0e0;
+            border-radius: 8px;
+            padding: 12px;
+            margin-bottom: 14px;
+            background: #fafafa;
+        }
+
+        .status-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .status-left {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            min-width: 0;
+        }
+
+        .status-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #999;
+            flex: 0 0 auto;
+        }
+
+        .status-title {
+            font-size: 12px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .status-message {
+            font-size: 12px;
+            color: #555;
+            margin-top: 2px;
+            word-break: break-word;
+        }
+
+        .status-meta {
+            margin-top: 8px;
+            font-size: 11px;
+            color: #888;
+        }
+
+        .status-loading .status-dot {
+            background: #667eea;
+            animation: pulse 1s infinite;
+        }
+
+        .status-success .status-dot {
+            background: #2ecc71;
+        }
+
+        .status-error .status-dot {
+            background: #e74c3c;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 0.4; }
+            50% { opacity: 1; }
+            100% { opacity: 0.4; }
+        }
+
+        .logs-section {
+            margin-top: 14px;
+            border-top: 1px solid #e0e0e0;
+            padding-top: 10px;
+        }
+
+        .logs-section summary {
+            cursor: pointer;
+            font-size: 12px;
+            font-weight: 600;
+            color: #333;
+        }
+
+        .logs-container {
+            margin-top: 8px;
+            max-height: 180px;
+            overflow: auto;
+            font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+            font-size: 11px;
+            background: #0f172a;
+            color: #e2e8f0;
+            border-radius: 6px;
+            padding: 10px;
+        }
+
+        .log-item {
+            padding: 4px 0;
+            border-bottom: 1px solid rgba(226, 232, 240, 0.08);
+        }
+
+        .log-item:last-child {
+            border-bottom: none;
+        }
+
+        .toast {
+            position: fixed;
+            bottom: 12px;
+            left: 12px;
+            right: 12px;
+            background: rgba(15, 23, 42, 0.95);
+            color: #fff;
+            padding: 10px 12px;
+            border-radius: 8px;
+            font-size: 12px;
+            opacity: 0;
+            transform: translateY(8px);
+            transition: opacity 0.2s, transform 0.2s;
+            pointer-events: none;
+        }
+
+        .toast.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
         .stats {
             display: grid;
             grid-template-columns: repeat(3, 1fr);
@@ -252,6 +375,20 @@
         </div>
 
         <div class="content">
+            <div id="statusCard" class="status-card status-idle">
+                <div class="status-top">
+                    <div class="status-left">
+                        <span id="statusDot" class="status-dot"></span>
+                        <div>
+                            <div id="statusTitle" class="status-title">Status: Idle</div>
+                            <div id="statusMessage" class="status-message">Waiting for a Shopee search...</div>
+                        </div>
+                    </div>
+                    <button class="btn-secondary" id="retryScrapeBtn">↻ Retry</button>
+                </div>
+                <div id="statusMeta" class="status-meta"></div>
+            </div>
+
             <div class="stats">
                 <div class="stat-card">
                     <div class="stat-number" id="totalSessions">0</div>
@@ -268,9 +405,17 @@
             </div>
 
             <div id="dataContainer" class="loading">Loading data...</div>
+
+            <details class="logs-section">
+                <summary>Debug logs</summary>
+                <div id="logsContainer" class="logs-container"></div>
+            </details>
         </div>
+
+        <div id="toast" class="toast" role="status" aria-live="polite"></div>
     </div>
 
+    <script src="scraper-utils.js"></script>
     <script src="popup.js"></script>
 </body>
 </html>

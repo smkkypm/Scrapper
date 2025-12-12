@@ -5,7 +5,10 @@
   "description": "Content script for extracting product data from Shopee search results",
   "permissions": [
     "scripting",
-    "storage"
+    "storage",
+    "alarms",
+    "activeTab",
+    "notifications"
   ],
   "host_permissions": [
     "https://shopee.co.id/*",
@@ -32,6 +35,7 @@
         "https://shopee.com.br/*"
       ],
       "js": [
+        "scraper-utils.js",
         "content-script.js"
       ],
       "run_at": "document_end"

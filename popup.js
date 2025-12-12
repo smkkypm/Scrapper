@@ -9,28 +9,48 @@ const STORAGE_KEY = 'shopee_scraped_products';
 const refreshBtn = document.getElementById('refreshBtn');
 const exportBtn = document.getElementById('exportBtn');
 const clearBtn = document.getElementById('clearBtn');
+const retryScrapeBtn = document.getElementById('retryScrapeBtn');
+
 const dataContainer = document.getElementById('dataContainer');
 const totalSessionsEl = document.getElementById('totalSessions');
 const totalProductsEl = document.getElementById('totalProducts');
 const totalErrorsEl = document.getElementById('totalErrors');
 
-// Event listeners
+const statusCard = document.getElementById('statusCard');
+const statusTitleEl = document.getElementById('statusTitle');
+const statusMessageEl = document.getElementById('statusMessage');
+const statusMetaEl = document.getElementById('statusMeta');
+
+const logsContainer = document.getElementById('logsContainer');
+const toastEl = document.getElementById('toast');
+
 refreshBtn.addEventListener('click', loadAndDisplayData);
 exportBtn.addEventListener('click', exportData);
+retryScrapeBtn.addEventListener('click', triggerManualScrape);
+
 clearBtn.addEventListener('click', () => {
   if (confirm('Are you sure you want to clear all stored data?')) {
     clearStorage();
   }
 });
 
-// Listen for messages from background script
-chrome.runtime.onMessage.addListener((request, sender, sendResponse) => {
+chrome.runtime.onMessage.addListener((request) => {
+  if (!request || typeof request !== 'object') return;
+
   if (request.type === 'PRODUCTS_UPDATED') {
     loadAndDisplayData();
   }
+
+  if (request.type === 'STATUS_UPDATED') {
+    renderStatus(request.data);
+    maybeToastForStatus(request.data);
+  }
+
+  if (request.type === 'LOGS_UPDATED') {
+    renderLogs(request.data);
+  }
 });
 
-// Load data on popup open
 window.addEventListener('load', loadAndDisplayData);
 
 async function loadAndDisplayData() {
@@ -40,17 +60,19 @@ async function loadAndDisplayData() {
     const data = await getStoredData();
 
     updateStats(data);
+    renderStatus(data.status);
+    renderLogs(data.logs);
     displayData(data);
   } catch (error) {
     console.error('Error loading data:', error);
-    dataContainer.innerHTML = `<div class="error-message">Error loading data: ${error.message}</div>`;
+    dataContainer.innerHTML = `<div class="error-message">Error loading data: ${escapeHtml(error.message)}</div>`;
   }
 }
 
 async function getStoredData() {
   return new Promise((resolve) => {
     chrome.storage.local.get([STORAGE_KEY], (result) => {
-      const data = result[STORAGE_KEY] || { history: [], errors: [], latest: null };
+      const data = result[STORAGE_KEY] || { history: [], errors: [], latest: null, status: null, logs: [] };
       resolve(data);
     });
   });
@@ -64,6 +86,78 @@ function updateStats(data) {
   totalSessionsEl.textContent = sessionCount;
   totalProductsEl.textContent = productCount;
   totalErrorsEl.textContent = errorCount;
+}
+
+function renderStatus(status) {
+  const s = status || { state: 'idle', message: 'Idle', timestamp: null, url: null };
+
+  statusCard.classList.remove('status-idle', 'status-loading', 'status-success', 'status-error');
+  statusCard.classList.add(`status-${s.state || 'idle'}`);
+
+  const title = s.state ? s.state.toUpperCase() : 'IDLE';
+  statusTitleEl.textContent = `Status: ${title}`;
+  statusMessageEl.textContent = s.message || 'Waiting for a Shopee search...';
+
+  const metaParts = [];
+  if (s.timestamp) metaParts.push(`Updated: ${formatTime(s.timestamp)}`);
+  if (s.source) metaParts.push(`Source: ${s.source}`);
+  if (s.attempt && s.maxAttempts) metaParts.push(`Attempt: ${s.attempt}/${s.maxAttempts}`);
+  if (s.url) metaParts.push(`URL: ${truncateUrl(s.url, 60)}`);
+
+  statusMetaEl.textContent = metaParts.join(' • ');
+}
+
+function maybeToastForStatus(status) {
+  if (!status || !status.state) return;
+
+  if (status.state === 'success') {
+    showToast(status.message || 'Scrape success');
+  }
+
+  if (status.state === 'error') {
+    showToast(status.message || 'Scrape failed');
+  }
+}
+
+function showToast(message) {
+  if (!toastEl) return;
+
+  toastEl.textContent = message;
+  toastEl.classList.add('show');
+
+  clearTimeout(showToast._t);
+  showToast._t = setTimeout(() => {
+    toastEl.classList.remove('show');
+  }, 2500);
+}
+
+async function triggerManualScrape() {
+  try {
+    showToast('Triggering scrape...');
+
+    const tab = await getActiveTab();
+    if (!tab || !tab.id) {
+      showToast('No active tab found');
+      return;
+    }
+
+    chrome.tabs.sendMessage(tab.id, { type: 'TRIGGER_SCRAPE', reason: 'popup' }, () => {
+      if (chrome.runtime.lastError) {
+        showToast('Open a Shopee search results page first');
+      }
+    });
+  } catch (error) {
+    console.error('Error triggering scrape:', error);
+    showToast('Failed to trigger scrape');
+  }
+}
+
+function getActiveTab() {
+  return new Promise((resolve) => {
+    chrome.tabs.query({ active: true, currentWindow: true }, (tabs) => {
+      resolve(tabs && tabs.length ? tabs[0] : null);
+    });
+  });
 }
 
 function displayData(data) {
@@ -82,12 +176,10 @@ function displayData(data) {
 
   let html = '<div>';
 
-  // Display sessions
   data.history.forEach((session, index) => {
     html += renderSessionCard(session, index);
   });
 
-  // Display errors if any
   if (data.errors && data.errors.length > 0) {
     html += `<div style="margin-top: 20px; padding-top: 20px; border-top: 1px solid #e0e0e0;">
       <h3 style="font-size: 12px; font-weight: 600; color: #e74c3c; margin-bottom: 10px;">⚠️ Recent Errors (${data.errors.length})</h3>`;
@@ -96,8 +188,9 @@ function displayData(data) {
       html += `
         <div class="error-message">
           <strong>${formatTime(error.timestamp)}</strong><br>
-          ${escapeHtml(error.error)}<br>
-          <small>${escapeHtml(error.url)}</small>
+          ${escapeHtml(error.error)}
+          ${error.code ? `<br><small>Code: ${escapeHtml(error.code)}</small>` : ''}
+          ${error.url ? `<br><small>${escapeHtml(error.url)}</small>` : ''}
         </div>
       `;
     });
@@ -105,7 +198,6 @@ function displayData(data) {
     html += '</div>';
   }
 
-  // Export section
   html += `
     <div class="export-section">
       <h3>Export Options</h3>
@@ -118,11 +210,32 @@ function displayData(data) {
   html += '</div>';
   dataContainer.innerHTML = html;
 
-  // Attach event listeners
   document.getElementById('exportCsvBtn').addEventListener('click', exportDataAsCSV);
 }
 
-function renderSessionCard(session, index) {
+function renderLogs(logs) {
+  const items = Array.isArray(logs) ? logs : [];
+  if (!logsContainer) return;
+
+  if (items.length === 0) {
+    logsContainer.innerHTML = '<div class="log-item">No logs yet</div>';
+    return;
+  }
+
+  logsContainer.innerHTML = items
+    .slice(0, 50)
+    .map((log) => {
+      const ts = log.timestamp ? formatTime(log.timestamp) : '';
+      const lvl = (log.level || 'info').toUpperCase();
+      const msg = escapeHtml(log.message || '');
+      const data = log.data ? escapeHtml(JSON.stringify(log.data)) : '';
+
+      return `<div class="log-item">[${ts}] ${lvl} ${msg}${data ? ` — ${data}` : ''}</div>`;
+    })
+    .join('');
+}
+
+function renderSessionCard(session) {
   const timeStr = formatTime(session.timestamp);
   const shortUrl = truncateUrl(session.url, 50);
   const productCount = session.product_count || 0;
@@ -130,13 +243,12 @@ function renderSessionCard(session, index) {
   let html = `
     <div class="session-item">
       <div class="session-header">
-        <div class="session-url" title="${session.url}">${shortUrl}</div>
-        <div class="session-time">${timeStr}</div>
+        <div class="session-url" title="${escapeHtml(session.url)}">${escapeHtml(shortUrl)}</div>
+        <div class="session-time">${escapeHtml(timeStr)}</div>
       </div>
       <span class="session-count">${productCount} products</span>
   `;
 
-  // Show first 3 products
   if (session.products && session.products.length > 0) {
     html += '<div class="products-preview">';
     session.products.slice(0, 3).forEach((product) => {
@@ -146,6 +258,7 @@ function renderSessionCard(session, index) {
           <div style="font-size: 11px; color: #666; margin-bottom: 3px;">
             ${product.price ? `<span class="product-price">${escapeHtml(product.price)}</span>` : ''}
             ${product.rating ? `&nbsp;• Rating: ${escapeHtml(product.rating)}` : ''}
+            ${product.source ? `&nbsp;• Source: ${escapeHtml(product.source)}` : ''}
           </div>
           ${product.shop_name ? `<div style="font-size: 10px; color: #999;">Shop: ${escapeHtml(product.shop_name)}</div>` : ''}
         </div>
@@ -180,6 +293,7 @@ function formatTime(timestamp) {
 }
 
 function truncateUrl(url, length) {
+  if (!url) return '';
   if (url.length <= length) return url;
   return url.substring(0, length - 3) + '...';
 }
@@ -236,13 +350,12 @@ async function exportDataAsCSV() {
       return;
     }
 
-    const headers = ['name', 'price', 'description', 'link', 'rating', 'sold', 'shop_name', 'scraped_at', 'scraped_from_url'];
+    const headers = ['name', 'price', 'description', 'link', 'rating', 'sold', 'shop_name', 'scraped_at', 'scraped_from_url', 'source'];
     const csvRows = [headers.join(',')];
 
     allProducts.forEach((product) => {
       const row = headers.map((header) => {
         const value = product[header] || '';
-        // Escape quotes and wrap in quotes if contains comma or quote
         const escaped = String(value).replace(/"/g, '""');
         return escaped.includes(',') ? `"${escaped}"` : escaped;
       });
@@ -259,28 +372,34 @@ async function exportDataAsCSV() {
   }
 }
 
-function downloadFile(content, filename, type) {
-  const blob = new Blob([content], { type });
+function downloadFile(content, filename, mimeType) {
+  const blob = new Blob([content], { type: mimeType });
   const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.href = url;
-  link.download = filename;
-  link.click();
-  URL.revokeObjectURL(url);
+
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+
+  setTimeout(() => {
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+  }, 0);
 }
 
 async function clearStorage() {
-  try {
-    await chrome.storage.local.remove([STORAGE_KEY]);
-    dataContainer.innerHTML = `
-      <div class="empty-state">
-        <div class="empty-icon">✅</div>
-        <div class="empty-text">All data cleared successfully</div>
-      </div>
-    `;
-    updateStats({ history: [], errors: [] });
-  } catch (error) {
-    console.error('Error clearing storage:', error);
-    alert('Error clearing storage: ' + error.message);
-  }
+  return new Promise((resolve) => {
+    chrome.runtime.sendMessage({ type: 'CLEAR_STORAGE' }, () => {
+      if (chrome.runtime.lastError) {
+        showToast('Failed to clear storage');
+        resolve();
+        return;
+      }
+
+      showToast('Storage cleared');
+      loadAndDisplayData();
+      resolve();
+    });
+  });
 }

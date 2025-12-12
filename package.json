@@ -1,0 +1,7 @@
+{
+  "name": "shopee-search-scraper-extension",
+  "private": true,
+  "scripts": {
+    "test": "node --test test"
+  }
+}
